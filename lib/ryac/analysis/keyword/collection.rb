@@ -6,7 +6,7 @@ module Ryac
       @keyword_def_node_registry = {}
       @keyword_forwarding_super_keys = Set.new
 
-      Nesting.each_method_definition(prism_root) do |node, method_key|
+      Nesting.each_method_definition(walks_of(prism_root)) do |node, method_key|
         keywords = def_keyword_names(node)
         next if keywords.empty?
 
@@ -177,7 +177,7 @@ module Ryac
       return if keyword_mids.empty?
 
       unresolved_mids = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode)
         if keyword_mids.include?(node.name) &&
            carries_keyword_arguments?(node) &&
@@ -195,7 +195,7 @@ module Ryac
     # their keywords.
     def exclude_method_valued_shorthand_calls(prism_root)
       punned_mids = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode)
         node.arguments&.arguments&.each do |arg|
           punned_mids << node.name if AstUtils.shorthand_pun_values(arg).any?

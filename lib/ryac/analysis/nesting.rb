@@ -15,7 +15,11 @@ module Ryac
 
     # Yields every node together with the enclosing [cpath, singleton, in_def]
     # — singleton is true inside `class << self`, in_def inside a method body.
+    # A recorded program (ProgramWalks) replays the walk it already took, so
+    # the iterators built on this one serve a tree and a recording alike.
     def each(root, &block)
+      return root.each_nested(&block) if root.is_a?(ProgramWalks)
+
       walk(root, [], false, false, &block)
     end
 

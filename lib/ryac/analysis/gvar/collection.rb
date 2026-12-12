@@ -12,7 +12,7 @@ module Ryac
     ].freeze
 
     def collect_gvar_definitions(prism_root)
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         case node
         when *GVAR_NODES
           # @type var node: gvar_node
@@ -25,7 +25,7 @@ module Ryac
     # `alias $new $old` aliases the *variable*, so the two names refer to one
     # storage cell; renaming either side independently would sever them.
     def scan_alias_globals(prism_root)
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::AliasGlobalVariableNode)
 
         @gvar_rename_mapping.exclude_name(node.new_name.slice.to_sym)

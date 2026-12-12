@@ -4,7 +4,7 @@ module Ryac
   module AnalysisPhases
     def collect_method_definitions(prism_root)
       setter_mids = Set.new
-      Nesting.each_method_definition(prism_root) do |node, method_key|
+      Nesting.each_method_definition(walks_of(prism_root)) do |node, method_key|
         next if EXCLUDED_METHODS.include?(method_key[2])
 
         # An explicit `def foo=` keeps its name: short names are allocated
@@ -81,7 +81,7 @@ module Ryac
     # which would go on writing the original name. The pair keeps its name.
     def collect_inherited_attr_exclusions(prism_root)
       touching = Hash.new { |h, k| h[k] = Set.new } #: Hash[Symbol, Set[Array[Symbol]]]
-      Nesting.each(prism_root) do |node, cpath, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, cpath, _singleton, _in_def|
         case node
         when Prism::InstanceVariableReadNode, *IVAR_WRITE_NODES
           # @type var node: Prism::InstanceVariableReadNode | ivar_write_node
@@ -126,7 +126,7 @@ module Ryac
     def collect_string_literal_mentions(prism_root)
       paths = path_argument_ids(prism_root)
       words = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::StringNode)
         next if paths.include?(node.object_id)
 
@@ -154,7 +154,7 @@ module Ryac
 
     def path_argument_ids(prism_root)
       ids = Set.new #: Set[Integer]
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode) && node.receiver.nil?
 
         position = PATH_TAKING_METHODS[node.name]
@@ -232,7 +232,7 @@ module Ryac
       method_mids = @method_rename_mapping.method_mids
       unresolved_by_mid = Hash.new { |h, k| h[k] = [] } #: Hash[Symbol, Array[Prism::Node]]
 
-      AstUtils.each_node(@prism_root) do |node|
+      walks_of(@prism_root).each_node do |node|
         mids = case node
         when Prism::CallNode
           [node.name]
@@ -293,7 +293,7 @@ module Ryac
 
     def scan_dynamic_method_references(prism_root)
       dynamic_mids = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode)
         next unless DYNAMIC_DISPATCH_METHODS.include?(node.name)
 
@@ -315,7 +315,7 @@ module Ryac
     # methods keep their names.
     def collect_shorthand_pun_methods(prism_root)
       punned = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         AstUtils.shorthand_pun_values(node).each do |inner|
           punned << inner.name if inner.is_a?(Prism::CallNode)
         end
@@ -328,7 +328,7 @@ module Ryac
 
     def collect_visibility_modifier_methods(prism_root)
       excluded_mids = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode)
         next unless VISIBILITY_MODIFIERS.include?(node.name)
 
@@ -369,7 +369,7 @@ module Ryac
           end
         end
 
-        AstUtils.each_node(prism_root) do |node|
+        walks_of(prism_root).each_node do |node|
           write_name = case node
           when Prism::CallNode
             node.name
@@ -394,7 +394,7 @@ module Ryac
 
     def collect_alias_undef_methods(prism_root)
       excluded_mids = Set.new
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         case node
         when Prism::AliasMethodNode
           excluded_mids << node.new_name.unescaped.to_sym if node.new_name.is_a?(Prism::SymbolNode)

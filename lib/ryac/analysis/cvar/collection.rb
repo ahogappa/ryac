@@ -17,7 +17,7 @@ module Ryac
     ].freeze
 
     def collect_cvar_definitions(prism_root)
-      Nesting.each(prism_root) do |node, cpath, _singleton|
+      walks_of(prism_root).each_nested do |node, cpath, _singleton|
         case node
         when Prism::ClassVariableReadNode, *CVAR_WRITE_NODES
           # @type var node: Prism::ClassVariableReadNode | cvar_write_node
