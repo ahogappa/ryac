@@ -50,14 +50,18 @@ module Ryac
     # Innermost scope containing the given byte offset. Used to attach
     # information that arrives keyed by "the scope around this node" —
     # keyword hints and implicit-receiver call sites.
+    #
+    # Innermost means the covering scope that starts last, the later-built
+    # one on a tie; a scope covers its node's bytes with the end offset
+    # included. The offset index answers exactly that, in order: the last
+    # entry starting at or before the offset is the answer if it reaches
+    # the offset, and otherwise the answer is the nearest earlier entry
+    # that does.
     def scope_id_at(offset)
-      best = nil #: Scope?
-      @scopes.each do |scope|
-        range = scope_range(scope)
-        next unless range.cover?(offset)
-        best = scope if best.nil? || range.begin >= scope_range(best).begin
-      end
-      best&.id
+      starts, ends, reach_back, ids = (@offset_index ||= build_offset_index)
+      at = (starts.bsearch_index { |start| start > offset } || starts.size) - 1
+      at = reach_back[at] while at >= 0 && ends[at] < offset
+      at < 0 ? nil : ids[at]
     end
 
     def scope_id_of(node)
@@ -125,6 +129,29 @@ module Ryac
     def scope_range(scope)
       loc = scope.node.location
       loc.start_offset..loc.end_offset
+    end
+
+    # The scopes as parallel arrays ordered by start offset, build order
+    # breaking ties — the order scope_id_at's "starts last, later-built on
+    # a tie" reads backwards. reach_back[i] is the nearest earlier entry
+    # ending at or after entry i: every entry between the two ends before
+    # i does, so a lookup that i falls short of can jump straight there.
+    # Scopes nest, which makes that jump the enclosing scope and a lookup
+    # as long as the nesting is deep — but nothing here depends on nesting:
+    # a block in a superclass expression sits inside its class node's range
+    # without being the class scope's child, and still resolves correctly.
+    def build_offset_index
+      order = @scopes.each_index.sort_by { |i| [scope_range(@scopes[i]).begin, i] }
+      starts = order.map { |i| scope_range(@scopes[i]).begin }
+      ends = order.map { |i| scope_range(@scopes[i]).end }
+      reach_back = [] #: Array[Integer]
+      open = [] #: Array[Integer]
+      ends.each_with_index do |last, i|
+        open.pop while open.any? && ends[open[-1]] < last
+        reach_back << (open[-1] || -1)
+        open << i
+      end
+      [starts, ends, reach_back, order.map { |i| @scopes[i].id }]
     end
 
     # === Phase 1: structure ===
