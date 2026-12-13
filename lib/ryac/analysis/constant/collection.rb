@@ -15,7 +15,7 @@ module Ryac
     # assignment (`Foo::A, b = ary`) read as well as write, so they yield
     # both a :read and a :write. Writes with no static path yield nothing.
     def each_constant_event(prism_root)
-      Nesting.each(prism_root) do |node, nesting, singleton, in_def|
+      walks_of(prism_root).each_nested do |node, nesting, singleton, in_def|
         case node
         when Prism::ClassNode, Prism::ModuleNode
           cpath = class_definition_cpath(node, nesting)
@@ -108,7 +108,7 @@ module Ryac
     # — the Concatenator resolves them — so this fires in the split layout.)
     def exclude_autoload_targets(prism_root)
       names = Set.new #: Set[Symbol]
-      Nesting.each(prism_root) do |node, _nesting, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, _nesting, _singleton, _in_def|
         next unless node.is_a?(Prism::CallNode) && node.name == :autoload
 
         names.merge(AstUtils.symbol_arguments(node))
@@ -195,7 +195,7 @@ module Ryac
     end
 
     def exclude_private_constants(prism_root)
-      Nesting.each(prism_root) do |node, nesting, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, nesting, _singleton, _in_def|
         next unless node.is_a?(Prism::CallNode)
         next unless %i[private_constant public_constant].include?(node.name)
 

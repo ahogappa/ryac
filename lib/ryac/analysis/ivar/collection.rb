@@ -32,7 +32,7 @@ module Ryac
     ].freeze
 
     def collect_ivar_definitions(prism_root, attr_backed)
-      Nesting.each(prism_root) do |node, cpath, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, cpath, _singleton, _in_def|
         case node
         when Prism::InstanceVariableReadNode, *IVAR_WRITE_NODES
           # @type var node: Prism::InstanceVariableReadNode | ivar_write_node
@@ -87,7 +87,7 @@ module Ryac
     def dynamic_ivar_access(prism_root)
       @dynamic_ivar_access ||= begin
         access = dynamic_sigil_access(prism_root, DYNAMIC_IVAR_METHODS)
-        Nesting.each(prism_root) do |node, _cpath, _singleton, _in_def|
+        walks_of(prism_root).each_nested do |node, _cpath, _singleton, _in_def|
           next unless node.is_a?(Prism::CallNode) && EVAL_BLOCK_METHODS.include?(node.name)
 
           recv = node.receiver
@@ -144,7 +144,7 @@ module Ryac
     # table and mapping.
     def dynamic_sigil_access(prism_root, methods)
       access = DynamicSigilAccess.new(cpaths: Set.new, names: Set.new, all: false)
-      Nesting.each(prism_root) do |node, cpath, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, cpath, _singleton, _in_def|
         next unless node.is_a?(Prism::CallNode) && methods.include?(node.name)
 
         name = literal_sigil_name(node)
@@ -275,7 +275,7 @@ module Ryac
 
     def collect_ivar_nodes_by_key(prism_root)
       ivar_nodes_by_key = Hash.new { |h, k| h[k] = [] } #: Hash[[Array[Symbol], Symbol], Array[Prism::Node]]
-      Nesting.each(prism_root) do |node, cpath, _singleton, _in_def|
+      walks_of(prism_root).each_nested do |node, cpath, _singleton, _in_def|
         case node
         when Prism::InstanceVariableReadNode, *IVAR_WRITE_NODES
           # @type var node: Prism::InstanceVariableReadNode | ivar_write_node
@@ -416,7 +416,7 @@ module Ryac
     # attr-backed scan wants those too, since the methods they define still
     # read the ivar.
     def each_attr_declaration(prism_root, methods, require_class_body: true)
-      Nesting.each_meta_call(prism_root, methods, loose: !require_class_body) do |node, cpath, singleton|
+      Nesting.each_meta_call(walks_of(prism_root), methods, loose: !require_class_body) do |node, cpath, singleton|
         AstUtils.symbol_arguments(node).each do |sym|
           yield node, cpath, singleton, sym
         end

@@ -6,7 +6,7 @@ module Ryac
       alias_map = {} #: Hash[location_key, Symbol]
       transform_map = {} #: Hash[location_key, String]
       suppressed_alias_keys = [] #: Array[location_key]
-      AstUtils.each_node(prism_root) do |node|
+      walks_of(prism_root).each_node do |node|
         next unless node.is_a?(Prism::CallNode)
 
         if node.receiver

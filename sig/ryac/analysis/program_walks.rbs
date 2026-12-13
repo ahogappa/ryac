@@ -1,0 +1,26 @@
+module Ryac
+  class ProgramWalks
+    type nested_recording = [Array[Prism::Node], Array[Array[Symbol]], Array[bool], Array[bool]]
+
+    @root: Prism::Node
+    @nodes: Array[Prism::Node]?
+    @nested: nested_recording?
+
+    def initialize: (Prism::Node root) -> void
+    def each_node: () { (Prism::Node) -> void } -> void
+    def each_nested: () { (Prism::Node, Array[Symbol], bool, bool) -> void } -> void
+
+    private
+
+    def record_nodes: () -> Array[Prism::Node]
+    def record_nested: () -> nested_recording
+  end
+
+  module AnalysisPhases
+    @program_walks: Hash[Prism::Node, ProgramWalks]
+
+    private
+
+    def walks_of: (Prism::Node prism_root) -> ProgramWalks
+  end
+end

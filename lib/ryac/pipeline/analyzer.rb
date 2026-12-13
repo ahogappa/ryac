@@ -236,7 +236,7 @@ module Ryac
       # Calls the renamer rewrites structurally instead of as plain calls.
       def precompute_meta_nodes
         @meta_node_map = {}
-        Nesting.each_meta_call(@prism_root, META_CALL_METHODS) do |call_node, _cpath, _singleton|
+        Nesting.each_meta_call(walks_of(@prism_root), META_CALL_METHODS) do |call_node, _cpath, _singleton|
           case call_node.name
           when :attr_reader, :attr_accessor
             next unless call_node.arguments
